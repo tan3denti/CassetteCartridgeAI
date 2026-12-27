@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
+import android.provider.OpenableColumns
 import androidx.annotation.DrawableRes
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -126,6 +127,11 @@ private fun GemmaChatScreen() {
     var engine by remember { mutableStateOf<Engine?>(null) }
     var translator by remember { mutableStateOf<LiteRtTranslator?>(null) }
     var statusText by remember { mutableStateOf("未起動：Gemmaモデルを選択してください（翻訳モデルは任意）") }
+    // 回答カードに表示するモデル系列名。モデル変更時に一度だけ中身から
+    // 判定して保存し、次回起動時は保存値を使う（毎回は読まない）。
+    var modelLabel by remember(appPreferences) {
+        mutableStateOf(appPreferences.getString("model_label", null) ?: "Gemma")
+    }
     var cartridgeFeedback by remember { mutableStateOf("フォルダーから作成するか、.pcartファイルを追加できます。") }
     var inputText by remember { mutableStateOf("") }
     // 送信待ちの添付画像（アプリ内へコピー済みのファイルパス）。
@@ -269,6 +275,21 @@ private fun GemmaChatScreen() {
             return false
         }
         return try {
+            // モデルファイルが前回判定時と違うときだけ系列を判定し直す。
+            val fingerprint = "${mainModelFile.length()}:${mainModelFile.lastModified()}"
+            if (appPreferences.getString("model_label_fingerprint", null) != fingerprint) {
+                val detected = withContext(Dispatchers.IO) {
+                    ModelFamilyDetector.detect(
+                        mainModelFile,
+                        appPreferences.getString("model_file_name_hint", null)
+                    )
+                }
+                modelLabel = detected ?: "モデル"
+                appPreferences.edit()
+                    .putString("model_label", modelLabel)
+                    .putString("model_label_fingerprint", fingerprint)
+                    .apply()
+            }
             statusText = "Gemmaモデルを読み込み中..."
             val (newEngine, visionOk) = withContext(Dispatchers.IO) {
                 // まず画像入力（vision）有効で初期化する。テキスト専用モデル等で
@@ -320,7 +341,7 @@ private fun GemmaChatScreen() {
             val previousEngine = engine
             engine = newEngine
             previousEngine?.close()
-            statusText = "Gemma準備完了（最大トークン: $requestedMaxNumTokens）${if (visionOk) "（画像入力可）" else "（画像入力不可: テキスト専用）"}${if (translator != null) "（翻訳モデル利用可）" else ""}"
+            statusText = "$modelLabel 準備完了（最大トークン: $requestedMaxNumTokens）${if (visionOk) "（画像入力可）" else "（画像入力不可: テキスト専用）"}${if (translator != null) "（翻訳モデル利用可）" else ""}"
             true
         } catch (e: Exception) {
             statusText = "Gemma初期化エラー: ${e.javaClass.simpleName}:${e.message}"
@@ -334,6 +355,15 @@ private fun GemmaChatScreen() {
             isBusy = true
             try {
                 statusText = "Gemmaモデルをコピー中..."
+                // 元ファイル名は系列判定の補助にだけ使う。
+                val displayName = context.contentResolver.query(
+                    uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null
+                )?.use { cursor ->
+                    if (cursor.moveToFirst()) cursor.getString(0) else null
+                }
+                if (displayName != null) {
+                    appPreferences.edit().putString("model_file_name_hint", displayName).apply()
+                }
                 withContext(Dispatchers.IO) {
                     val input = context.contentResolver.openInputStream(uri)
                         ?: error("選択したファイルを開けません")
@@ -1648,7 +1678,7 @@ private fun GemmaChatScreen() {
                             modifier = Modifier.fillMaxWidth().padding(10.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Text("Gemma")
+                            Text(modelLabel)
                             if (message.isStreaming && message.text.isEmpty()) {
                                 TypingIndicator()
                             } else {
