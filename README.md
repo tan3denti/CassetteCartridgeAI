@@ -1,28 +1,58 @@
 # PocketCartridgeAI
 
-Android-only prototype for on-device Gemma 4 E2B inference with LiteRT-LM.
+完全オフラインで動くAndroid向けローカルAIチャットです。Gemma 4 E2Bなどの
+`.litertlm`モデルを端末内で実行し、知識カートリッジ（`.pcart`）を差し替えて
+専門知識やロールプレイを切り替えられます。会話内容がクラウドに送られることはありません。
 
-## Build
+## はじめかた
 
-Open this repository in Android Studio and let Gradle download the project dependencies.
+1. モデルをダウンロードします（アプリには同梱されていません）。
+   おすすめは [Gemma 4 E2B（litert-community）](https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm)
+   の `gemma-4-E2B-it.litertlm`（約2.6GB）です。
+2. アプリを起動し、「モデルを選択」でダウンロードした `.litertlm` を取り込みます。
+3. 「保存済みモデルで起動」を押すとチャットが始まります。
 
-The prototype stores model files outside the APK under app-private storage. It does not bundle a multi-gigabyte model.
+他の `.litertlm` モデル（Qwen、Llamaなど）も読み込めます。モデル名は中身から
+自動判定され、設定画面で表示名を手動変更もできます。GGUFや `.task` 形式は使えません。
 
-## Thinking mode
+## 動作の目安
 
-The chat screen provides two thinking modes:
+- Quest 3S: 約1.8 tok/s（Gemma 4 E2B）
+- POCO Pad M1: 約2.4 tok/s
+- 最大トークン数は通常2048〜4096がおすすめです。8192を超えるとKVキャッシュが
+  大きくなり、メモリ圧迫でアプリが落ちることがあります。
 
-- **ON**: always adds a careful reasoning instruction to the prompt
-- **OFF**: asks for a concise answer
+## カートリッジ
 
-The selected mode is stored in app-private SharedPreferences. The current LiteRT-LM integration controls thinking through prompts rather than a dedicated model API setting.
+カートリッジ（`.pcart`）は、知識データベースとプロンプトテンプレートを
+1ファイルにまとめたものです。選択したカートリッジの知識だけを検索して
+回答に使うので、資料にないことを答えにくくなります。
+サンプルのHTML & Webカートリッジが同梱されています。
+自作は `packing.py` を参照してください。
 
-## License
+## 機能
 
-Licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE) and
-[NOTICE](NOTICE) for details, including third-party components such as the
-bundled Material Symbols icons. The bundled HTML & Web cartridge
-(html-web-v1) is also Apache License 2.0; its entries are reorganized
-from the legacy root cartridge into the current format at build time by
-`tools/generate_sample_cartridge.py`, and a LICENSE.txt is included
-inside the generated .pcart.
+- ストリーミング表示、Markdownレンダリング、Thinkingモード切替
+- 計算検算（calcブロックをアプリ側で計算し、本文に反映）
+- 画像入力（対応モデルのみ）、翻訳モデル併用（任意）
+- 会話メモリ（直近の文脈を圧縮して保持）
+- 生成中の段階表示（メモリ更新中／回答生成中）と中止ボタン
+
+## 既知の制限
+
+- 生成速度は端末性能に強く依存します。PC向けローカルAIのような速度は出ません。
+- 再生成時に前回の回答が見えることがあります。
+- 複数チャットの保存には未対応です（単一チャット＋リセット）。
+
+## ビルド
+
+Android Studioでこのリポジトリを開き、Gradleに依存関係をダウンロードさせてください。
+モデルファイルはAPKに含まれず、アプリ専用ストレージに保存されます。
+
+## ライセンス
+
+Apache License 2.0 です。[LICENSE](LICENSE) と [NOTICE](NOTICE) を参照してください。
+同梱のHTML & Webカートリッジ（html-web-v1）もApache License 2.0です。
+モデル本体には各モデルの利用規約（Gemma Terms of Use等）が適用されます。
+
+IssueやPRは歓迎しますが、対応は気が向いたときになります。
