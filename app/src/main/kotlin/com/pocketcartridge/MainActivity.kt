@@ -532,6 +532,13 @@ private fun GemmaChatScreen() {
                         "設定可能範囲: $MIN_MAX_NUM_TOKENS ～ $MAX_MAX_NUM_TOKENS",
                         style = MaterialTheme.typography.bodySmall
                     )
+                    if ((maxTokensInput.toIntOrNull() ?: 0) > 8192) {
+                        Text(
+                            "注意: 8192を超えるとKVキャッシュが大きくなり、メモリ圧迫でアプリが落ちることがあります。通常は2048〜4096がおすすめです。",
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
                     if (maxTokensError.isNotBlank()) {
                         Text(maxTokensError, color = MaterialTheme.colorScheme.error)
                     }
@@ -1166,7 +1173,8 @@ private fun GemmaChatScreen() {
             try {
                 val reply = withContext(Dispatchers.IO) {
                     // Rebuild compact English memory before every answer.
-                    // Its output-token limit is one fifth of maxNumTokens.
+                    // Its output-token limit is capped at 256 tokens (see ConversationMemoryManager).
+                    statusText = "メモリ更新中（$responseModeStatus）"
                     val memoryText = try {
                         conversationMemoryManager.rebuildMemoryForTurn(
                             engine = activeEngine,
@@ -1182,6 +1190,7 @@ private fun GemmaChatScreen() {
                     }
                     // ロード中（メモリ再構築中）に中止されていたら、ここで止める。
                     throwIfCancelled()
+                    statusText = "回答生成中（$responseModeStatus）"
 
                     val requestPrompt = if (activeCarts.isEmpty()) {
                         userMessage
