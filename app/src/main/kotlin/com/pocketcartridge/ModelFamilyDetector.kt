@@ -54,12 +54,15 @@ object ModelFamilyDetector {
      */
     fun detect(file: File, fileNameHint: String? = null): String? {
         val scores = mutableMapOf<String, Int>()
+        // パターンごとに1回だけ数える。チャンクごとに加算すると、語彙に
+        // 何度も出てくる系列名の文字列が特殊トークンの重みを上回ってしまう。
+        val counted = mutableSetOf<String>()
         try {
             RandomAccessFile(file, "r").use { raf ->
                 for ((begin, end, dataType) in readSections(raf)) {
                     when (dataType) {
-                        4, 5 -> scanRange(raf, begin, end, scores) // SP_Tokenizer / LlmMetadataProto
-                        6 -> scanZlibSection(raf, begin, end, scores) // HF_Tokenizer_Zlib
+                        4, 5 -> scanRange(raf, begin, end, scores, counted) // SP_Tokenizer / LlmMetadataProto
+                        6 -> scanZlibSection(raf, begin, end, scores, counted) // HF_Tokenizer_Zlib
                     }
                 }
             }
@@ -144,7 +147,7 @@ object ModelFamilyDetector {
         }
     }
 
-    private fun scanRange(raf: RandomAccessFile, begin: Long, end: Long, scores: MutableMap<String, Int>) {
+    private fun scanRange(raf: RandomAccessFile, begin: Long, end: Long, scores: MutableMap<String, Int>, counted: MutableSet<String>) {
         val limit = minOf(end, begin + MAX_SECTION_SCAN_BYTES)
         raf.seek(begin)
         var remaining = limit - begin
@@ -154,11 +157,11 @@ object ModelFamilyDetector {
             val read = raf.read(buffer, 0, minOf(CHUNK.toLong(), remaining).toInt())
             if (read <= 0) break
             remaining -= read
-            carry = scoreChunk(carry, buffer, read, scores)
+            carry = scoreChunk(carry, buffer, read, scores, counted)
         }
     }
 
-    private fun scanZlibSection(raf: RandomAccessFile, begin: Long, end: Long, scores: MutableMap<String, Int>) {
+    private fun scanZlibSection(raf: RandomAccessFile, begin: Long, end: Long, scores: MutableMap<String, Int>, counted: MutableSet<String>) {
         // 先頭8バイトは展開後サイズ。その後がzlibストリーム。
         if (end - begin <= 8) return
         raf.seek(begin + 8)
@@ -185,7 +188,7 @@ object ModelFamilyDetector {
                 val read = inflater.read(buffer)
                 if (read <= 0) break
                 scanned += read
-                carry = scoreChunk(carry, buffer, read, scores)
+                carry = scoreChunk(carry, buffer, read, scores, counted)
             }
         }
     }
@@ -195,7 +198,8 @@ object ModelFamilyDetector {
         carry: ByteArray,
         buffer: ByteArray,
         length: Int,
-        scores: MutableMap<String, Int>
+        scores: MutableMap<String, Int>,
+        counted: MutableSet<String>
     ): ByteArray {
         val joined = carry + buffer.copyOf(length)
         // ASCIIだけ小文字化して系列名の大小文字の揺れを吸収する。
@@ -208,7 +212,8 @@ object ModelFamilyDetector {
         for (signature in signatures) {
             for (pattern in signature.patterns) {
                 val needle = pattern.lowercase().toByteArray(Charsets.UTF_8)
-                if (indexOf(lowered, needle) >= 0) {
+                if (pattern !in counted && indexOf(lowered, needle) >= 0) {
+                    counted += pattern
                     scores[signature.label] = (scores[signature.label] ?: 0) + signature.weight
                 }
             }
