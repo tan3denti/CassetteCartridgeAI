@@ -88,7 +88,7 @@ private enum class ResponseMode(val label: String, val preferenceValue: String) 
     }
 }
 
-// Gemma生成パラメータの既定値（SamplerConfig）。
+// 生成パラメータの既定値（SamplerConfig）。
 private const val DEFAULT_TEMPERATURE = 1.0f
 private const val DEFAULT_TOP_P = 0.95f
 private const val DEFAULT_TOP_K = 64
@@ -126,12 +126,14 @@ private fun GemmaChatScreen() {
     var showMaxTokensDialog by remember { mutableStateOf(false) }
     var engine by remember { mutableStateOf<Engine?>(null) }
     var translator by remember { mutableStateOf<LiteRtTranslator?>(null) }
-    var statusText by remember { mutableStateOf("未起動：Gemmaモデルを選択してください（翻訳モデルは任意）") }
+    var statusText by remember { mutableStateOf("未起動：モデルを選択してください（翻訳モデルは任意）") }
     // 回答カードに表示するモデル系列名。モデル変更時に一度だけ中身から
     // 判定して保存し、次回起動時は保存値を使う（毎回は読まない）。
     var modelLabel by remember(appPreferences) {
         mutableStateOf(appPreferences.getString("model_label", null) ?: "Gemma")
     }
+    var showModelLabelDialog by remember { mutableStateOf(false) }
+    var modelLabelInput by remember { mutableStateOf("") }
     var cartridgeFeedback by remember { mutableStateOf("フォルダーから作成するか、.pcartファイルを追加できます。") }
     var inputText by remember { mutableStateOf("") }
     // 送信待ちの添付画像（アプリ内へコピー済みのファイルパス）。
@@ -271,13 +273,15 @@ private fun GemmaChatScreen() {
 
     suspend fun loadMainModel(requestedMaxNumTokens: Int = maxNumTokens): Boolean {
         if (!hasModel(mainModelFile)) {
-            statusText = "Gemmaモデルが未選択です"
+            statusText = "モデルが未選択です"
             return false
         }
         return try {
             // モデルファイルが前回判定時と違うときだけ系列を判定し直す。
             val fingerprint = "${mainModelFile.length()}:${mainModelFile.lastModified()}"
-            if (appPreferences.getString("model_label_fingerprint", null) != fingerprint) {
+            if (appPreferences.getString("model_label_fingerprint", null) != fingerprint &&
+                !appPreferences.getBoolean("model_label_manual", false)
+            ) {
                 val detected = withContext(Dispatchers.IO) {
                     ModelFamilyDetector.detect(
                         mainModelFile,
@@ -290,7 +294,7 @@ private fun GemmaChatScreen() {
                     .putString("model_label_fingerprint", fingerprint)
                     .apply()
             }
-            statusText = "Gemmaモデルを読み込み中..."
+            statusText = "モデルを読み込み中..."
             val (newEngine, visionOk) = withContext(Dispatchers.IO) {
                 // まず画像入力（vision）有効で初期化する。テキスト専用モデル等で
                 // 失敗したら、vision無しで起動し直してテキストチャットは使えるようにする。
@@ -344,7 +348,7 @@ private fun GemmaChatScreen() {
             statusText = "$modelLabel 準備完了（最大トークン: $requestedMaxNumTokens）${if (visionOk) "（画像入力可）" else "（画像入力不可: テキスト専用）"}${if (translator != null) "（翻訳モデル利用可）" else ""}"
             true
         } catch (e: Exception) {
-            statusText = "Gemma初期化エラー: ${e.javaClass.simpleName}:${e.message}"
+            statusText = "モデル初期化エラー: ${e.javaClass.simpleName}:${e.message}"
             false
         }
     }
@@ -354,7 +358,7 @@ private fun GemmaChatScreen() {
         scope.launch {
             isBusy = true
             try {
-                statusText = "Gemmaモデルをコピー中..."
+                statusText = "モデルをコピー中..."
                 // 元ファイル名は系列判定の補助にだけ使う。
                 val displayName = context.contentResolver.query(
                     uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null
@@ -362,7 +366,11 @@ private fun GemmaChatScreen() {
                     if (cursor.moveToFirst()) cursor.getString(0) else null
                 }
                 if (displayName != null) {
-                    appPreferences.edit().putString("model_file_name_hint", displayName).apply()
+                    // 新しいモデルを選んだら手動表示名は解除し、自動判定をやり直す。
+                    appPreferences.edit()
+                        .putString("model_file_name_hint", displayName)
+                        .putBoolean("model_label_manual", false)
+                        .apply()
                 }
                 withContext(Dispatchers.IO) {
                     val input = context.contentResolver.openInputStream(uri)
@@ -374,7 +382,7 @@ private fun GemmaChatScreen() {
             } catch (e: Exception) {
                 mainModelFile.delete()
                 filesChanged++
-                statusText = "Gemmaモデル読込エラー: ${e.javaClass.simpleName}:${e.message}"
+                statusText = "モデル読込エラー: ${e.javaClass.simpleName}:${e.message}"
             } finally {
                 isBusy = false
             }
@@ -513,10 +521,10 @@ private fun GemmaChatScreen() {
     if (showMaxTokensDialog) {
         AlertDialog(
             onDismissRequest = { if (!isBusy) showMaxTokensDialog = false },
-            title = { Text("Gemmaの最大トークン数") },
+            title = { Text("最大トークン数") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("変更を適用すると、起動中のGemma／翻訳モデルを再読み込みします。設定値は次回起動時にも使われます。")
+                    Text("変更を適用すると、起動中のモデル／翻訳モデルを再読み込みします。設定値は次回起動時にも使われます。")
                     OutlinedTextField(
                         value = maxTokensInput,
                         onValueChange = {
@@ -532,13 +540,6 @@ private fun GemmaChatScreen() {
                         "設定可能範囲: $MIN_MAX_NUM_TOKENS ～ $MAX_MAX_NUM_TOKENS",
                         style = MaterialTheme.typography.bodySmall
                     )
-                    if ((maxTokensInput.toIntOrNull() ?: 0) > 8192) {
-                        Text(
-                            "注意: 8192を超えるとKVキャッシュが大きくなり、メモリ圧迫でアプリが落ちることがあります。通常は2048〜4096がおすすめです。",
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
                     if (maxTokensError.isNotBlank()) {
                         Text(maxTokensError, color = MaterialTheme.colorScheme.error)
                     }
@@ -877,10 +878,10 @@ private fun GemmaChatScreen() {
                 ) {
                     Text(statusText, style = MaterialTheme.typography.bodySmall)
 
-                    // --- Gemma生成パラメータ ---
+                    // --- 生成パラメータ ---
                     HorizontalDivider()
                     SettingsSectionHeader(
-                        title = "Gemma生成パラメータ",
+                        title = "生成パラメータ",
                         expanded = settingsParamsExpanded,
                         onToggle = { settingsParamsExpanded = !settingsParamsExpanded }
                     )
@@ -958,7 +959,15 @@ private fun GemmaChatScreen() {
                             showSettingsDialog = false
                             mainModelPicker.launch(arrayOf("*/*"))
                         }
-                    ) { Text(if (hasModel(mainModelFile)) "Gemmaモデルを変更" else "Gemmaモデルを選択") }
+                    ) { Text(if (hasModel(mainModelFile)) "モデルを変更" else "モデルを選択") }
+                    TextButton(
+                        enabled = !isBusy,
+                        onClick = {
+                            modelLabelInput = modelLabel
+                            showSettingsDialog = false
+                            showModelLabelDialog = true
+                        }
+                    ) { Text("モデル表示名: $modelLabel（変更）") }
                     TextButton(
                         enabled = !isBusy,
                         onClick = {
@@ -1019,6 +1028,40 @@ private fun GemmaChatScreen() {
             },
             confirmButton = {
                 TextButton(onClick = { showSettingsDialog = false }) { Text("閉じる") }
+            }
+        )
+    }
+
+    if (showModelLabelDialog) {
+        AlertDialog(
+            onDismissRequest = { showModelLabelDialog = false },
+            title = { Text("モデル表示名") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("回答カードに表示する名前です。自動判定が外れたときに直せます。手動で設定すると、次回の自動判定では上書きされません。")
+                    OutlinedTextField(
+                        value = modelLabelInput,
+                        onValueChange = { modelLabelInput = it },
+                        label = { Text("表示名") },
+                        singleLine = true
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = modelLabelInput.isNotBlank(),
+                    onClick = {
+                        modelLabel = modelLabelInput.trim()
+                        appPreferences.edit()
+                            .putString("model_label", modelLabel)
+                            .putBoolean("model_label_manual", true)
+                            .apply()
+                        showModelLabelDialog = false
+                    }
+                ) { Text("保存") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showModelLabelDialog = false }) { Text("キャンセル") }
             }
         )
     }
@@ -1173,8 +1216,7 @@ private fun GemmaChatScreen() {
             try {
                 val reply = withContext(Dispatchers.IO) {
                     // Rebuild compact English memory before every answer.
-                    // Its output-token limit is capped at 256 tokens (see ConversationMemoryManager).
-                    statusText = "メモリ更新中（$responseModeStatus）"
+                    // Its output-token limit is one fifth of maxNumTokens.
                     val memoryText = try {
                         conversationMemoryManager.rebuildMemoryForTurn(
                             engine = activeEngine,
@@ -1190,7 +1232,6 @@ private fun GemmaChatScreen() {
                     }
                     // ロード中（メモリ再構築中）に中止されていたら、ここで止める。
                     throwIfCancelled()
-                    statusText = "回答生成中（$responseModeStatus）"
 
                     val requestPrompt = if (activeCarts.isEmpty()) {
                         userMessage
@@ -1603,7 +1644,7 @@ private fun GemmaChatScreen() {
                     enabled = !isBusy,
                     onClick = { mainModelPicker.launch(arrayOf("*/*")) }
                 ) {
-                    Text(if (hasModel(mainModelFile)) "Gemmaモデル選択済み" else "1. Gemmaモデルを選択")
+                    Text(if (hasModel(mainModelFile)) "モデル選択済み" else "1. モデルを選択")
                 }
                 OutlinedButton(
                     modifier = Modifier.fillMaxWidth(),
@@ -1622,7 +1663,7 @@ private fun GemmaChatScreen() {
                             loadMainModel()
                             isBusy = false
                         }
-                    }) { Text("保存済みGemmaで起動") }
+                    }) { Text("保存済みモデルで起動") }
                 }
             }
         } else {
