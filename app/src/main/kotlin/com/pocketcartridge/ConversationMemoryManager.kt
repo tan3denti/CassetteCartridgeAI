@@ -193,7 +193,7 @@ class ConversationMemoryManager(context: Context) :
     /**
      * Called before every user-facing answer. It loads the previous memory, lets the model
      * plan optional archive searches, then rewrites and stores the complete memory in English.
-     * The rewrite's output-token ceiling is exactly one fifth of the configured context limit.
+     * The rewrite's output-token ceiling is one fifth of the configured context limit, capped at 256 tokens.
      */
     fun rebuildMemoryForTurn(
         engine: Engine,
@@ -202,7 +202,9 @@ class ConversationMemoryManager(context: Context) :
     ): String {
         val previousMemory = loadMemory()
         val recent = recentTurns(4)
-        val memoryTokenBudget = (maxNumTokens / 5).coerceAtLeast(1)
+        // 上限はコンテキスト設定と切り離して固定する。最大トークン数に比例させると
+        // 32768設定時に上限6553トークンとなり、回答前に長時間生成し続けてしまう。
+        val memoryTokenBudget = minOf(maxNumTokens / 5, MEMORY_REWRITE_MAX_TOKENS).coerceAtLeast(1)
 
         val searchQueries = if (recent.isEmpty()) {
             emptyList()
@@ -346,6 +348,8 @@ class ConversationMemoryManager(context: Context) :
     }
 
     companion object {
+        // メモリ書き直しの出力上限（トークン）。コンテキスト設定に比例させない。
+        private const val MEMORY_REWRITE_MAX_TOKENS = 256
         private const val DATABASE_NAME = "pocketcartridge_conversation_memory.db"
         private const val DATABASE_VERSION = 1
     }
