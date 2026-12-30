@@ -976,6 +976,14 @@ private fun GemmaChatScreen() {
                             translatorPicker.launch(arrayOf("*/*"))
                         }
                     ) { Text(if (hasModel(translatorModelFile)) "翻訳モデルを変更" else "翻訳モデルを追加") }
+                    Text(
+                        when {
+                            translator != null -> "翻訳モデル: 利用可（翻訳は${if (useTranslation) "ON" else "OFF"}）"
+                            hasModel(translatorModelFile) -> "翻訳モデル: 選択済み（まだ読み込まれていません）"
+                            else -> "翻訳モデル: なし（任意）"
+                        },
+                        style = MaterialTheme.typography.bodySmall
+                    )
                     if (translator != null) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("翻訳", modifier = Modifier.weight(1f))
@@ -1662,9 +1670,6 @@ private fun GemmaChatScreen() {
                     onClick = { translatorPicker.launch(arrayOf("*/*")) }
                 ) {
                     Text(if (hasModel(translatorModelFile)) "翻訳モデル選択済み" else "2. 翻訳モデル（任意）")
-                }
-                OutlinedButton(enabled = !isBusy, onClick = { showCartridgeDialog = true }) {
-                    Text("カートリッジ管理 (${installedCartridges.size})")
                 }
                 if (hasModel(mainModelFile)) {
                     Button(enabled = !isBusy, onClick = {
