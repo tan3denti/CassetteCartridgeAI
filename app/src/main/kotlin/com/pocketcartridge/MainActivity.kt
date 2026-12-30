@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
@@ -1636,9 +1637,18 @@ private fun GemmaChatScreen() {
         Spacer(Modifier.height(8.dp))
 
         if (engine == null) {
+            val uriHandler = LocalUriHandler.current
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("PocketCartridge", style = MaterialTheme.typography.titleMedium)
                 Text(statusText, style = MaterialTheme.typography.bodySmall)
+                Text(
+                    "モデル本体は同梱されていません。おすすめは Gemma 4 E2B（.litertlm、約2.6GB）です。" +
+                        "Hugging Faceからダウンロードして、下の「モデルを選択」で取り込んでください。",
+                    style = MaterialTheme.typography.bodySmall
+                )
+                TextButton(onClick = {
+                    uriHandler.openUri("https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm")
+                }) { Text("Hugging Faceでモデルを見る") }
                 OutlinedButton(
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !isBusy,
