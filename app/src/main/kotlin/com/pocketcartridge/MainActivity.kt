@@ -5,7 +5,6 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
-import android.provider.OpenableColumns
 import androidx.annotation.DrawableRes
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -128,13 +127,6 @@ private fun GemmaChatScreen() {
     var engine by remember { mutableStateOf<Engine?>(null) }
     var translator by remember { mutableStateOf<LiteRtTranslator?>(null) }
     var statusText by remember { mutableStateOf("未起動：モデルを選択してください（翻訳モデルは任意）") }
-    // 回答カードに表示するモデル系列名。モデル変更時に一度だけ中身から
-    // 判定して保存し、次回起動時は保存値を使う（毎回は読まない）。
-    var modelLabel by remember(appPreferences) {
-        mutableStateOf(appPreferences.getString("model_label", null) ?: "Gemma")
-    }
-    var showModelLabelDialog by remember { mutableStateOf(false) }
-    var modelLabelInput by remember { mutableStateOf("") }
     var cartridgeFeedback by remember { mutableStateOf("フォルダーから作成するか、.pcartファイルを追加できます。") }
     var inputText by remember { mutableStateOf("") }
     // 送信待ちの添付画像（アプリ内へコピー済みのファイルパス）。
@@ -278,23 +270,6 @@ private fun GemmaChatScreen() {
             return false
         }
         return try {
-            // モデルファイルが前回判定時と違うときだけ系列を判定し直す。
-            val fingerprint = "${mainModelFile.length()}:${mainModelFile.lastModified()}"
-            if (appPreferences.getString("model_label_fingerprint", null) != fingerprint &&
-                !appPreferences.getBoolean("model_label_manual", false)
-            ) {
-                val detected = withContext(Dispatchers.IO) {
-                    ModelFamilyDetector.detect(
-                        mainModelFile,
-                        appPreferences.getString("model_file_name_hint", null)
-                    )
-                }
-                modelLabel = detected ?: "モデル"
-                appPreferences.edit()
-                    .putString("model_label", modelLabel)
-                    .putString("model_label_fingerprint", fingerprint)
-                    .apply()
-            }
             statusText = "モデルを読み込み中..."
             val (newEngine, visionOk) = withContext(Dispatchers.IO) {
                 // まず画像入力（vision）有効で初期化する。テキスト専用モデル等で
@@ -346,7 +321,7 @@ private fun GemmaChatScreen() {
             val previousEngine = engine
             engine = newEngine
             previousEngine?.close()
-            statusText = "$modelLabel 準備完了（最大トークン: $requestedMaxNumTokens）${if (visionOk) "（画像入力可）" else "（画像入力不可: テキスト専用）"}${if (translator != null) "（翻訳モデル利用可）" else ""}"
+            statusText = "モデル準備完了（最大トークン: $requestedMaxNumTokens）${if (visionOk) "（画像入力可）" else "（画像入力不可: テキスト専用）"}${if (translator != null) "（翻訳モデル利用可）" else ""}"
             true
         } catch (e: Exception) {
             statusText = "モデル初期化エラー: ${e.javaClass.simpleName}:${e.message}"
@@ -360,19 +335,6 @@ private fun GemmaChatScreen() {
             isBusy = true
             try {
                 statusText = "モデルをコピー中..."
-                // 元ファイル名は系列判定の補助にだけ使う。
-                val displayName = context.contentResolver.query(
-                    uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null
-                )?.use { cursor ->
-                    if (cursor.moveToFirst()) cursor.getString(0) else null
-                }
-                if (displayName != null) {
-                    // 新しいモデルを選んだら手動表示名は解除し、自動判定をやり直す。
-                    appPreferences.edit()
-                        .putString("model_file_name_hint", displayName)
-                        .putBoolean("model_label_manual", false)
-                        .apply()
-                }
                 withContext(Dispatchers.IO) {
                     val input = context.contentResolver.openInputStream(uri)
                         ?: error("選択したファイルを開けません")
@@ -964,14 +926,6 @@ private fun GemmaChatScreen() {
                     TextButton(
                         enabled = !isBusy,
                         onClick = {
-                            modelLabelInput = modelLabel
-                            showSettingsDialog = false
-                            showModelLabelDialog = true
-                        }
-                    ) { Text("モデル表示名: $modelLabel（変更）") }
-                    TextButton(
-                        enabled = !isBusy,
-                        onClick = {
                             showSettingsDialog = false
                             translatorPicker.launch(arrayOf("*/*"))
                         }
@@ -1037,40 +991,6 @@ private fun GemmaChatScreen() {
             },
             confirmButton = {
                 TextButton(onClick = { showSettingsDialog = false }) { Text("閉じる") }
-            }
-        )
-    }
-
-    if (showModelLabelDialog) {
-        AlertDialog(
-            onDismissRequest = { showModelLabelDialog = false },
-            title = { Text("モデル表示名") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("回答カードに表示する名前です。自動判定が外れたときに直せます。手動で設定すると、次回の自動判定では上書きされません。")
-                    OutlinedTextField(
-                        value = modelLabelInput,
-                        onValueChange = { modelLabelInput = it },
-                        label = { Text("表示名") },
-                        singleLine = true
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    enabled = modelLabelInput.isNotBlank(),
-                    onClick = {
-                        modelLabel = modelLabelInput.trim()
-                        appPreferences.edit()
-                            .putString("model_label", modelLabel)
-                            .putBoolean("model_label_manual", true)
-                            .apply()
-                        showModelLabelDialog = false
-                    }
-                ) { Text("保存") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showModelLabelDialog = false }) { Text("キャンセル") }
             }
         )
     }
@@ -1648,7 +1568,17 @@ private fun GemmaChatScreen() {
             val uriHandler = LocalUriHandler.current
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("PocketCartridge", style = MaterialTheme.typography.titleMedium)
-                Text(statusText, style = MaterialTheme.typography.bodySmall)
+                if (isBusy) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        CircularProgressIndicator(Modifier.size(28.dp))
+                        Text(statusText, style = MaterialTheme.typography.titleMedium)
+                    }
+                } else {
+                    Text(statusText, style = MaterialTheme.typography.bodyMedium)
+                }
                 Text(
                     "モデル本体は同梱されていません。おすすめは Gemma 4 E2B（.litertlm、約2.6GB）です。" +
                         "Hugging Faceからダウンロードして、下の「モデルを選択」で取り込んでください。",
@@ -1743,7 +1673,6 @@ private fun GemmaChatScreen() {
                             modifier = Modifier.fillMaxWidth().padding(10.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Text(modelLabel)
                             if (message.isStreaming && message.text.isEmpty()) {
                                 TypingIndicator()
                             } else {
