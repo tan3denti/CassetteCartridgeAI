@@ -3,37 +3,31 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- cassette body (taller) -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M28,26 L80,26 Q86,26 86,32 L86,76 Q86,82 80,82 L28,82 Q22,82 22,76 L22,32 Q22,26 28,26 Z" />
-    <!-- top label stripe -->
+        android:pathData="M27,30 L81,30 Q87,30 87,36 L87,72 Q87,78 81,78 L27,78 Q21,78 21,72 L21,36 Q21,30 27,30 Z" />
     <path
         android:fillColor="#0047FF"
-        android:pathData="M31,33 L77,33 Q80,33 80,36 L80,41 Q80,44 77,44 L31,44 Q28,44 28,41 L28,36 Q28,33 31,33 Z" />
-    <!-- reels -->
+        android:pathData="M30,36 L78,36 Q81,36 81,39 L81,43 Q81,46 78,46 L30,46 Q27,46 27,43 L27,39 Q27,36 30,36 Z" />
     <path
         android:fillColor="#0047FF"
-        android:pathData="M38,53.5 m-7.5,0 a7.5,7.5 0 1,0 15,0 a7.5,7.5 0 1,0 -15,0" />
+        android:pathData="M37,56 m-7.5,0 a7.5,7.5 0 1,0 15,0 a7.5,7.5 0 1,0 -15,0" />
     <path
         android:fillColor="#0047FF"
-        android:pathData="M70,53.5 m-7.5,0 a7.5,7.5 0 1,0 15,0 a7.5,7.5 0 1,0 -15,0" />
-    <!-- center window -->
+        android:pathData="M71,56 m-7.5,0 a7.5,7.5 0 1,0 15,0 a7.5,7.5 0 1,0 -15,0" />
     <path
         android:fillColor="#0047FF"
-        android:pathData="M48,46 L60,46 Q63,46 63,49 L63,57 Q63,60 60,60 L48,60 Q45,60 45,57 L45,49 Q45,46 48,46 Z" />
-    <!-- bottom trapezoid cut -->
+        android:pathData="M48,50 L60,50 Q63,50 63,53 L63,60 Q63,63 60,63 L48,63 Q45,63 45,60 L45,53 Q45,50 48,50 Z" />
     <path
         android:fillColor="#0047FF"
-        android:pathData="M32,82 L40,66 Q41.5,63 45,63 L63,63 Q66.5,63 68,66 L76,82 Z" />
+        android:pathData="M31,78 L39,66 Q40.5,63.5 44,63.5 L64,63.5 Q67.5,63.5 69,66 L77,78 Z" />
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M36.5,82 L42.5,69.5 Q43.5,67.5 46,67.5 L62,67.5 Q64.5,67.5 65.5,69.5 L71.5,82 Z" />
-    <!-- holes -->
+        android:pathData="M35.5,78 L41.5,69.5 Q42.5,67.8 45,67.8 L63,67.8 Q65.5,67.8 66.5,69.5 L72.5,78 Z" />
     <path
         android:fillColor="#0047FF"
-        android:pathData="M45,75 m-2.4,0 a2.4,2.4 0 1,0 4.8,0 a2.4,2.4 0 1,0 -4.8,0" />
+        android:pathData="M45,73.5 m-2.3,0 a2.3,2.3 0 1,0 4.6,0 a2.3,2.3 0 1,0 -4.6,0" />
     <path
         android:fillColor="#0047FF"
-        android:pathData="M63,75 m-2.4,0 a2.4,2.4 0 1,0 4.8,0 a2.4,2.4 0 1,0 -4.8,0" />
+        android:pathData="M63,73.5 m-2.3,0 a2.3,2.3 0 1,0 4.6,0 a2.3,2.3 0 1,0 -4.6,0" />
 </vector>
