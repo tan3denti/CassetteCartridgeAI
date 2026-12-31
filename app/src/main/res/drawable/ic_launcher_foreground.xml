@@ -14,10 +14,10 @@
     <!-- reels -->
     <path
         android:fillColor="#0047FF"
-        android:pathData="M38,49 m-7.5,0 a7.5,7.5 0 1,0 15,0 a7.5,7.5 0 1,0 -15,0" />
+        android:pathData="M38,53.5 m-7.5,0 a7.5,7.5 0 1,0 15,0 a7.5,7.5 0 1,0 -15,0" />
     <path
         android:fillColor="#0047FF"
-        android:pathData="M70,49 m-7.5,0 a7.5,7.5 0 1,0 15,0 a7.5,7.5 0 1,0 -15,0" />
+        android:pathData="M70,53.5 m-7.5,0 a7.5,7.5 0 1,0 15,0 a7.5,7.5 0 1,0 -15,0" />
     <!-- center window -->
     <path
         android:fillColor="#0047FF"
