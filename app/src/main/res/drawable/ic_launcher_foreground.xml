@@ -1,0 +1,43 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- cassette body -->
+    <path
+        android:fillColor="#5ED6B5"
+        android:pathData="M30,32 L78,32 Q84,32 84,38 L84,70 Q84,76 78,76 L30,76 Q24,76 24,70 L24,38 Q24,32 30,32 Z" />
+    <!-- label window -->
+    <path
+        android:fillColor="#FFF6E5"
+        android:pathData="M36,40 L72,40 Q75,40 75,43 L75,55 Q75,58 72,58 L36,58 Q33,58 33,55 L33,43 Q33,40 36,40 Z" />
+    <!-- tape between reels -->
+    <path
+        android:fillColor="#3A3A3A"
+        android:pathData="M44,47 L64,47 L64,51 L44,51 Z" />
+    <!-- left reel -->
+    <path
+        android:fillColor="#3A3A3A"
+        android:pathData="M44,43 m-6,0 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0" />
+    <path
+        android:fillColor="#FFF6E5"
+        android:pathData="M44,49 m-2.2,0 a2.2,2.2 0 1,0 4.4,0 a2.2,2.2 0 1,0 -4.4,0" />
+    <!-- right reel -->
+    <path
+        android:fillColor="#3A3A3A"
+        android:pathData="M64,43 m-6,0 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0" />
+    <path
+        android:fillColor="#FFF6E5"
+        android:pathData="M64,49 m-2.2,0 a2.2,2.2 0 1,0 4.4,0 a2.2,2.2 0 1,0 -4.4,0" />
+    <!-- bottom trapezoid -->
+    <path
+        android:fillColor="#3FBF9A"
+        android:pathData="M38,76 L44,64 L64,64 L70,76 Z" />
+    <!-- screws -->
+    <path
+        android:fillColor="#FFF6E5"
+        android:pathData="M29,37 m-1.6,0 a1.6,1.6 0 1,0 3.2,0 a1.6,1.6 0 1,0 -3.2,0" />
+    <path
+        android:fillColor="#FFF6E5"
+        android:pathData="M79,37 m-1.6,0 a1.6,1.6 0 1,0 3.2,0 a1.6,1.6 0 1,0 -3.2,0" />
+</vector>
