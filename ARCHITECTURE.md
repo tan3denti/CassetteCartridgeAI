@@ -1,8 +1,8 @@
-# PocketCartridgeAI1 Architecture
+# CassetteCartridgeAI Architecture
 
 ## 文書の目的
 
-PocketCartridgeAI1の初期アーキテクチャ案を示し、実装前にプロダクト方針、技術選定、セキュリティ境界、実機検証項目を共有する。
+CassetteCartridgeAIの初期アーキテクチャ案を示し、実装前にプロダクト方針、技術選定、セキュリティ境界、実機検証項目を共有する。
 
 ## システム概要
 

@@ -39,14 +39,14 @@ ENTRIES = [
      "<form action=\"/submit\" method=\"post\">\n  <label for=\"name\">名前:</label>\n"
      "  <input type=\"text\" id=\"name\" name=\"name\" required>\n"
      "  <button type=\"submit\">送信</button>\n</form>",
-     "PocketCartridgeAI sample", "Apache-2.0"),
+     "CassetteCartridgeAI sample", "Apache-2.0"),
     (2, "CSS flex Flexboxレイアウト",
      ".container {\n  display: flex;\n  justify-content: space-between;\n"
      "  align-items: center;\n  gap: 16px;\n}",
-     "PocketCartridgeAI sample", "Apache-2.0"),
+     "CassetteCartridgeAI sample", "Apache-2.0"),
     (3, "HTML button ボタン要素",
      "<button type=\"button\" class=\"primary-btn\">クリック</button>",
-     "PocketCartridgeAI sample", "Apache-2.0"),
+     "CassetteCartridgeAI sample", "Apache-2.0"),
 ]
 
 
