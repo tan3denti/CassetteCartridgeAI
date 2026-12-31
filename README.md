@@ -1,4 +1,4 @@
-# PocketCartridgeAI
+# CassetteCartridgeAI
 
 完全オフラインで動くAndroid向けローカルAIチャットです。Gemma 4 E2Bなどの
 `.litertlm`モデルを端末内で実行し、知識カートリッジ（`.pcart`）を差し替えて

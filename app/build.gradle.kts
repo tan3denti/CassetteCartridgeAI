@@ -7,11 +7,11 @@ plugins {
 }
 
 android {
-    namespace = "com.pocketcartridge"
+    namespace = "com.cassettecartridge"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.pocketcartridge"
+        applicationId = "com.cassettecartridge"
         minSdk = 31
         targetSdk = 35
         versionCode = 1
