@@ -1,4 +1,4 @@
-package com.pocketcartridge
+package com.cassettecartridge
 
 import ai.djl.sentencepiece.SpTokenizer
 import ai.onnxruntime.OnnxTensor

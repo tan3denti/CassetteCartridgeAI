@@ -1,4 +1,4 @@
-package com.pocketcartridge
+package com.cassettecartridge
 
 import android.content.ContentValues
 import android.content.Context
@@ -350,7 +350,7 @@ class ConversationMemoryManager(context: Context) :
     companion object {
         // メモリ書き直しの出力上限（トークン）。コンテキスト設定に比例させない。
         private const val MEMORY_REWRITE_MAX_TOKENS = 256
-        private const val DATABASE_NAME = "pocketcartridge_conversation_memory.db"
+        private const val DATABASE_NAME = "cassettecartridge_conversation_memory.db"
         private const val DATABASE_VERSION = 1
     }
 }

@@ -1,4 +1,4 @@
-package com.pocketcartridge
+package com.cassettecartridge
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase

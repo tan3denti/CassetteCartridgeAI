@@ -1,4 +1,4 @@
-package com.pocketcartridge
+package com.cassettecartridge
 
 import com.google.ai.edge.litertlm.Conversation
 import com.google.ai.edge.litertlm.Engine

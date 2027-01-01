@@ -1,4 +1,4 @@
-package com.pocketcartridge
+package com.cassettecartridge
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -1005,7 +1005,7 @@ private fun GemmaChatScreen() {
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     LicenseEntry(
-                        name = "PocketCartridgeAI",
+                        name = "CassetteCartridgeAI",
                         license = "Apache License 2.0",
                         copyright = "Copyright 2026 tan3denti"
                     )
@@ -1567,7 +1567,7 @@ private fun GemmaChatScreen() {
         if (engine == null) {
             val uriHandler = LocalUriHandler.current
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("PocketCartridge", style = MaterialTheme.typography.titleMedium)
+                Text("CassetteCartridge", style = MaterialTheme.typography.titleMedium)
                 if (isBusy) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,

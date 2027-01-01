@@ -1,4 +1,4 @@
-package com.pocketcartridge
+package com.cassettecartridge
 
 import java.io.File
 import java.io.RandomAccessFile

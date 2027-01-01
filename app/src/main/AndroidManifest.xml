@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application
-        android:name=".PocketCartridgeApp"
+        android:name=".CassetteCartridgeApp"
         android:allowBackup="false"
-        android:label="PocketCartridgeAI1"
-        android:theme="@style/Theme.PocketCartridgeAI1">
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:label="CassetteCartridgeAI"
+        android:theme="@style/Theme.CassetteCartridgeAI">
         <uses-native-library android:name="libOpenCL.so" android:required="false" />
 <uses-native-library android:name="libvndksupport.so" android:required="false" />
 
